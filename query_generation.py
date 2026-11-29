@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sqlite3
 
 from mellea import generative
@@ -31,9 +32,26 @@ def get_database_schema(connection: sqlite3.Connection) -> str:
     return "\n\n".join(statement for (statement,) in rows if statement)
 
 
+def unwrap_generated_sql(query: str) -> str:
+    """Unwrap the JSON envelope used by Mellea for structured string outputs."""
+    stripped = query.strip()
+    if not stripped.startswith("{"):
+        return query
+
+    try:
+        parsed = json.loads(stripped)
+    except json.JSONDecodeError:
+        return query
+
+    if isinstance(parsed, dict) and isinstance(parsed.get("result"), str):
+        return parsed["result"]
+    return query
+
+
 def validate_query(query: str, database_path: str | Path = DEFAULT_DATABASE_PATH) -> tuple[bool, str]:
     """Check that SQL executes against the database without writes."""
     database_uri = f"{Path(database_path).resolve().as_uri()}?mode=ro"
+    query = unwrap_generated_sql(query)
     try:
         connection = sqlite3.connect(database_uri, uri=True)
         try:

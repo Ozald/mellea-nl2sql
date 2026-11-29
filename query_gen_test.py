@@ -43,7 +43,7 @@ def main():
         result = query_generation.generate_sql_query(
             m=m,
             topic=(
-                "Find the movie with the highest average user rating. Return its "
+                "Find and return the movie with the highest average user rating. Return its "
                 "title, average rating, and number of ratings. Break ties by "
                 "rating count, then title. Return only one movie."
             ),
@@ -51,6 +51,8 @@ def main():
             requirements=query_requirements,
             strategy=RejectionSamplingStrategy(loop_budget=5),
         )
+
+        print(result)
 
         is_valid, validation_error = query_generation.validate_query(result)
         if not is_valid:
