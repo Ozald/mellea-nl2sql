@@ -3,6 +3,7 @@ import sqlite3
 
 from mellea import start_session
 from mellea.stdlib.requirements import req, simple_validate
+from mellea.stdlib.sampling import RejectionSamplingStrategy
 
 def main():
     topic = (
@@ -53,7 +54,8 @@ def main():
             m=m,
             topic=topic,
             schema=schema,
-            requirements=query_requirements
+            requirements=query_requirements,
+            strategy=RejectionSamplingStrategy(loop_budget=5)
         )
         sql = query_generation.unwrap_generated_sql(result)
 
