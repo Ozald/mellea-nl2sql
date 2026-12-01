@@ -3,9 +3,14 @@ import sqlite3
 
 from mellea import start_session
 from mellea.stdlib.requirements import req, simple_validate
-from mellea.stdlib.sampling import RepairTemplateStrategy, RejectionSamplingStrategy
 
 def main():
+    topic = (
+        "Find and return the movie with the highest average user rating. Return its "
+        "title, average rating, and number of ratings. Break ties by "
+        "rating count, then title. Return only one movie."
+    )
+
     con = sqlite3.connect(query_generation.DEFAULT_DATABASE_PATH)
     try:
         m = start_session()
@@ -14,6 +19,10 @@ def main():
             raise RuntimeError(
                 "No tables found in movielens.db; run db_setup.py first."
             )
+
+        print("=== MovieLens NL-to-SQL Example ===")
+        print("\n[1] Request")
+        print(topic)
 
         query_requirements = [
             req(
@@ -42,31 +51,33 @@ def main():
 
         result = query_generation.generate_sql_query(
             m=m,
-            topic=(
-                "Find and return the movie with the highest average user rating. Return its "
-                "title, average rating, and number of ratings. Break ties by "
-                "rating count, then title. Return only one movie."
-            ),
+            topic=topic,
             schema=schema,
-            requirements=query_requirements,
-            strategy=RejectionSamplingStrategy(loop_budget=5),
+            requirements=query_requirements
         )
+        sql = query_generation.unwrap_generated_sql(result)
 
-        print(result)
+        print("\n[2] Generated SQL")
+        print(sql)
 
-        is_valid, validation_error = query_generation.validate_query(result)
+        print("\n[3] Validation")
+        is_valid, validation_error = query_generation.validate_query(sql)
         if not is_valid:
             raise RuntimeError(
                 f"Generated SQL query failed validation: {validation_error}"
             )
+        print("PASS: SQL is read-only and executes successfully.")
 
-        rows = con.execute(result).fetchall()
-        print("RESULT:")
+        print("\n[4] Result")
+        rows = con.execute(sql).fetchall()
         if rows:
             for row in rows:
-                print(f"\t{row}")
+                title, average_rating, rating_count = row
+                print(f"Title:          {title}")
+                print(f"Average rating: {average_rating}")
+                print(f"Rating count:   {rating_count}")
         else:
-            print("\tNo results found.")
+            print("No results found.")
     finally:
         con.close()
 
